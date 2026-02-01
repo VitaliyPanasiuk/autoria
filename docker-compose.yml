@@ -1,0 +1,39 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 2545
+      POSTGRES_DB: autoria
+    ports:
+      - "5433:5432"  # Изменен внешний порт на 5433, чтобы не конфликтовать с локальным PostgreSQL
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  scraper:
+    build: .
+    depends_on:
+      - redis
+      - db
+    environment:
+      - DATABASE_URL=postgresql://postgres:2545@db:5432/autoria
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=postgres
+      - DB_PASSWORD=2545
+      - DB_NAME=autoria
+      - DUMP_TIME=12:00
+      - SCRAPER_START_TIME=12:00
+      - CONCURRENT_WORKERS=5
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    volumes:
+      - ./dumps:/app/dumps  # Монтируем папку dumps для сохранения дампов на хосте
+
+volumes:
+  postgres_data:
